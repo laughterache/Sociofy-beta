@@ -1,17 +1,20 @@
 # Dependencies
 node_modules/
 
-# Environment files — NEVER commit these
+# Environment files — NEVER commit
 .env
+.env.local
 .env.*
-!.env.example
 
-# Build
+# Build output
 dist/
 
-# Uploads (local media storage — not for git)
+# Uploads (local media files — never commit)
 uploads/
 
 # Logs
 *.log
 backend.log
+
+# OS
+.DS_Store
