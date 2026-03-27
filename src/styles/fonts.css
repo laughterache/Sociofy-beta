@@ -1,0 +1,13 @@
+@import url('https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Custom font - SeriouslyNostalgic_Fn_It */
+/* Using a similar handwritten/script font as fallback since we don't have the exact font */
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&display=swap');
+
+@layer base {
+  /* Map the custom font name to the actual font */
+  [style*="SeriouslyNostalgic_Fn_It"] {
+    font-family: 'Caveat', cursive !important;
+  }
+}
