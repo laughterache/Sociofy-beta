@@ -3,7 +3,7 @@
 // ─────────────────────────────────────────────
 
 import thumb1 from "../assets/70dfc28c27679f12575ffb74506aa5d8ccebc2b1.png";
-import thumb2 from "../assets/ea55cb910bb9b78f5d59787483f5ec27325fd792.png";
+import thumb2 from "../assets/ea55cb910bb9b78f5d59787483f5ec27325fd792.jpg";
 
 export const currentUser = {
   id: "usr_001",

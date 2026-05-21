@@ -19,15 +19,16 @@ import {
   Bar,
 } from "recharts";
 import { analyticsService, type AnalyticsSummary } from "../../../lib/api/analytics.service";
+import { platformsService, type ConnectedPlatform } from "../../../lib/api/platforms.service";
 import type { PlatformType } from "../../../lib/api/types";
 
-const PLATFORM_TABS = [
-  { id: "instagram", label: "Instagram", connected: true, color: "#E1306C" },
-  { id: "youtube", label: "YouTube", connected: true, color: "#FF0000" },
-  { id: "tiktok", label: "TikTok", connected: true, color: "#010101" },
-  { id: "pinterest", label: "Pinterest", connected: false, color: "#E60023" },
-  { id: "facebook", label: "Facebook", connected: false, color: "#1877F2" },
-];
+const ALL_PLATFORMS = [
+  { id: "instagram", label: "Instagram", color: "#E1306C" },
+  { id: "youtube", label: "YouTube", color: "#FF0000" },
+  { id: "tiktok", label: "TikTok", color: "#010101" },
+  { id: "pinterest", label: "Pinterest", color: "#E60023" },
+  { id: "facebook", label: "Facebook", color: "#1877F2" },
+] as const;
 
 function formatNum(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -42,6 +43,13 @@ export default function Analytics() {
 
   const [chartData, setChartData] = useState<{date: string, reach: number, followers: number, engagement: number}[]>([]);
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [connectedPlatforms, setConnectedPlatforms] = useState<ConnectedPlatform[]>([]);
+
+  useEffect(() => {
+    platformsService.getConnectedPlatforms()
+      .then(p => { if (p) setConnectedPlatforms(p); })
+      .catch(console.error);
+  }, []);
 
   useEffect(() => {
     const days = timeRange === "weekly" ? 7 : 30;
@@ -62,7 +70,12 @@ export default function Analytics() {
 
   }, [timeRange, activePlatform]);
 
-  const platform = PLATFORM_TABS.find((p) => p.id === activePlatform)!;
+  const platformTabs = ALL_PLATFORMS.map(p => ({
+    ...p,
+    connected: connectedPlatforms.some(cp => cp.platform === p.id && cp.status === 'connected'),
+  }));
+
+  const platform = platformTabs.find((p) => p.id === activePlatform)!;
 
   const platformStats = summary?.per_platform?.[activePlatform] || { reach: 0, followers: 0, engagement: 0 };
   const totalReach = platformStats.reach;
@@ -71,9 +84,9 @@ export default function Analytics() {
 
   if (!platform.connected) {
     return (
-      <div className="p-6">
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
-          {PLATFORM_TABS.map((p) => (
+      <div className="p-4 sm:p-6">
+        <div className="flex gap-2 mb-4 sm:mb-6 overflow-x-auto pb-1">
+          {platformTabs.map((p) => (
             <button key={p.id} onClick={() => setActivePlatform(p.id as PlatformType)}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all ${
                 activePlatform === p.id ? "bg-[#1e2330] text-white" : "bg-white text-gray-500 border border-gray-100 hover:border-gray-200"
@@ -96,9 +109,9 @@ export default function Analytics() {
   }
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
       <div className="flex gap-2 overflow-x-auto pb-1">
-        {PLATFORM_TABS.map((p) => (
+        {platformTabs.map((p) => (
           <button key={p.id} onClick={() => setActivePlatform(p.id as PlatformType)}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-[13px] font-medium whitespace-nowrap transition-all ${
               activePlatform === p.id ? "bg-[#1e2330] text-white" : "bg-white text-gray-500 border border-gray-100 hover:border-gray-200"
@@ -110,7 +123,7 @@ export default function Analytics() {
         ))}
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           { label: "Total Reach", value: formatNum(totalReach), Icon: IconTrendUp, positive: true },
           { label: "Followers", value: formatNum(totalFollowers), Icon: IconBarChart, positive: true },

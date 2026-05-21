@@ -87,27 +87,44 @@ export default function PostEverywhere() {
     setIsStreaming(true);
 
     let i = 0;
-    streamRef.current = setInterval(() => {
+    const totalLength = Math.max(...selectedPlatforms.map(pid => (generated[pid] || "").length));
+    const duration = 1200; // 1.2 seconds total animation
+    const startTime = performance.now();
+
+    const animate = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      // Ease out cubic
+      const eased = 1 - Math.pow(1 - progress, 3);
+      
+      const currentIndex = Math.floor(eased * totalLength);
+
       setStreamedCaptions((prev) => {
-        const next = { ...prev };
+        const next: Record<string, string> = {};
         let allDone = true;
         for (const pid of selectedPlatforms) {
           const fullText = generated[pid] || "";
-          if (i < fullText.length) {
-            next[pid] = fullText.slice(0, i + 3);
+          if (currentIndex < fullText.length) {
+            next[pid] = fullText.slice(0, currentIndex + 1);
             allDone = false;
           } else {
             next[pid] = fullText;
           }
         }
-        if (allDone) {
-          if (streamRef.current) clearInterval(streamRef.current);
+        if (allDone || progress >= 1) {
           setIsStreaming(false);
+          // Ensure final text is shown
+          for (const pid of selectedPlatforms) {
+            next[pid] = generated[pid] || "";
+          }
+          return next;
         }
+        requestAnimationFrame(animate);
         return next;
       });
-      i += 3;
-    }, 15);
+    };
+
+    requestAnimationFrame(animate);
   };
 
   const generateCaptions = async () => {
@@ -226,7 +243,7 @@ export default function PostEverywhere() {
   };
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
       {/* Step bar */}
       <div className="flex items-center gap-2 mb-8">
         {STEPS.map((s, i) => (

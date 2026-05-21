@@ -2,6 +2,9 @@ import { Suspense, lazy } from "react";
 import { Routes, Route } from "react-router";
 import DashboardLayout from "./layouts/DashboardLayout";
 import { AuthProvider, RequireAuth } from "../lib/auth/AuthContext";
+import ErrorBoundary from "./components/ui/ErrorBoundary";
+import AppLoading from "./components/ui/AppLoading";
+import { ToastProvider } from "../lib/toast/ToastContext";
 
 // Lazily loaded pages
 const LandingPage = lazy(() => import("./pages/LandingPage"));
@@ -26,19 +29,19 @@ const Analytics = lazy(() => import("./pages/dashboard/Analytics"));
 const LinkInBio = lazy(() => import("./pages/dashboard/LinkInBio"));
 const Settings = lazy(() => import("./pages/dashboard/Settings"));
 const Notifications = lazy(() => import("./pages/dashboard/Notifications"));
+const Schedule = lazy(() => import("./pages/dashboard/Schedule"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+
+// Public Bio page
+const PublicBioPage = lazy(() => import("./pages/PublicBioPage"));
 
 export default function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
+      <ErrorBoundary>
       <div className="w-full h-full bg-[#eff0ec] overflow-auto">
-        <Suspense
-          fallback={
-            <div className="min-h-screen flex items-center justify-center bg-[#eff0ec]">
-              <div className="w-8 h-8 rounded-full border-4 border-[#1e2330] border-t-transparent animate-spin" />
-            </div>
-          }
-        >
+        <Suspense fallback={<AppLoading />}>
           <Routes>
             {/* Public routes */}
             <Route path="/" element={<LandingPage />} />
@@ -48,10 +51,10 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
 
-            {/* Onboarding routes */}
-            <Route path="/onboarding/username" element={<UsernameClaim />} />
-            <Route path="/onboarding/tour" element={<OnboardingSlides />} />
-            <Route path="/onboarding/connect" element={<PlatformConnect />} />
+            {/* Onboarding routes — must be logged in */}
+            <Route path="/onboarding/username" element={<RequireAuth><UsernameClaim /></RequireAuth>} />
+            <Route path="/onboarding/tour" element={<RequireAuth><OnboardingSlides /></RequireAuth>} />
+            <Route path="/onboarding/connect" element={<RequireAuth><PlatformConnect /></RequireAuth>} />
 
             {/* Dashboard — protected by RequireAuth */}
             <Route path="/dashboard" element={<RequireAuth><DashboardLayout /></RequireAuth>}>
@@ -64,13 +67,19 @@ export default function App() {
               <Route path="bio" element={<LinkInBio />} />
               <Route path="settings" element={<Settings />} />
               <Route path="notifications" element={<Notifications />} />
+              <Route path="schedule" element={<Schedule />} />
             </Route>
+
+            {/* Public Link In Bio Route */}
+            <Route path="/u/:username" element={<PublicBioPage />} />
 
             {/* 404 Route */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </div>
+      </ErrorBoundary>
+      </ToastProvider>
     </AuthProvider>
   );
 }

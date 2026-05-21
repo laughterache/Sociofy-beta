@@ -4,20 +4,20 @@ import { platforms } from "../../../lib/mockData"; // Keep for platform icons an
 import { authService } from "../../../lib/api/auth.service";
 import { billingService } from "../../../lib/api/billing.service";
 import { platformsService, type ConnectedPlatform } from "../../../lib/api/platforms.service";
+import { useAuth } from "../../../lib/auth/AuthContext";
 import type { User, BillingStatusResponse, PlanTier } from "../../../lib/api/types";
 import {
   PlatformIcon,
   IconUser,
   IconMail,
-  IconMonitor,
-  IconSmartphone,
-  IconTablet,
   IconLogOut,
   IconCreditCard,
   IconCheck,
+  IconLock,
 } from "../../components/ui/Icons";
 import { usePageMeta } from "../../../lib/usePageMeta";
 import { useNavigate } from "react-router";
+import EmptyState from "../../components/ui/EmptyState";
 
 const TABS = ["Profile", "Social Accounts", "Billing", "Sessions"] as const;
 type Tab = (typeof TABS)[number];
@@ -26,12 +26,6 @@ const PLANS = [
   { id: "free", label: "Free Forever", price: "$0", features: ["12 posts/month", "20 AI captions", "1 AutoDM", "Link in Bio (with branding)"] },
   { id: "plus", label: "Plus", price: "$4.99/mo", features: ["60 posts/month", "200 AI captions", "Multiple automations", "No branding"] },
   { id: "pro", label: "Pro", price: "$14.99/mo", features: ["Unlimited posts", "Unlimited AI captions", "Unlimited AutoDMs", "No branding", "Priority publishing"] },
-];
-
-const mockSessions = [
-  { id: "s1", device: "MacBook Pro — Chrome", type: "desktop", location: "US", loginAt: "2026-03-23T07:12:00Z", active: true },
-  { id: "s2", device: "iPhone 16 Pro — Safari", type: "phone", location: "US", loginAt: "2026-03-22T11:45:00Z", active: false },
-  { id: "s3", device: "iPad Pro — Safari", type: "tablet", location: "GB", loginAt: "2026-03-20T14:30:00Z", active: false },
 ];
 
 function DeviceIcon({ type }: { type: string }) {
@@ -43,6 +37,7 @@ function DeviceIcon({ type }: { type: string }) {
 export default function Settings() {
   usePageMeta("Settings — Sociofy", "Manage your Sociofy profile, connected social accounts, billing, and active sessions.");
   const navigate = useNavigate();
+  const { user: authUser, logout, logoutAll, refreshUser } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>("Profile");
   
   const [user, setUser] = useState<Partial<User> | null>(null);
@@ -52,16 +47,17 @@ export default function Settings() {
   const [niche, setNiche] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [connectedPlatforms, setConnectedPlatforms] = useState<ConnectedPlatform[]>([]);
+  const [sessions, setSessions] = useState<Array<{ id: string; device: string; type: string; location: string; loginAt: string; active: boolean }>>([]);
 
   useEffect(() => {
-    authService.getCurrentUser().then(u => {
-      if (u) {
-        setUser(u);
-        setName(u.name);
-        setNiche(u.niche || "");
-      }
-    }).catch(console.error);
+    if (authUser) {
+      setUser(authUser);
+      setName(authUser.name || "");
+      setNiche(authUser.niche || "");
+    }
+  }, [authUser]);
 
+  useEffect(() => {
     billingService.getBillingStatus().then(b => {
       if (b) setBilling(b);
     }).catch(console.error);
@@ -69,15 +65,19 @@ export default function Settings() {
     platformsService.getConnectedPlatforms().then(p => {
       if (p) setConnectedPlatforms(p);
     }).catch(console.error);
+
+    authService.getSessions().then(s => {
+      if (s) setSessions(s);
+    }).catch(console.error);
   }, []);
 
   const handleLogout = async () => {
-    await authService.logout();
+    await logout();
     navigate("/");
   };
 
   const handleLogoutAll = async () => {
-    await authService.logoutAll();
+    await logoutAll();
     navigate("/");
   };
 
@@ -104,6 +104,8 @@ export default function Settings() {
       const updatedBilling = await billingService.getBillingStatus();
       setBilling(updatedBilling);
       
+      await refreshUser();
+      
       const updatedUser = await authService.getCurrentUser();
       if (updatedUser) setUser(updatedUser);
     } catch (e) {
@@ -120,7 +122,7 @@ export default function Settings() {
   );
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto">
       {/* Tab bar */}
       <div className="flex gap-1 bg-white border border-gray-100 rounded-2xl p-1 mb-6">
         {TABS.map((tab) => (
@@ -243,23 +245,31 @@ export default function Settings() {
 
       {/* Sessions */}
       {activeTab === "Sessions" && (
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-3">
-          {mockSessions.map((session) => (
-            <div key={session.id} className="bg-white rounded-2xl p-5 border border-gray-100 flex items-center gap-4">
-              <DeviceIcon type={session.type} />
-              <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-medium text-[#1e2330]">{session.device}</p>
-                <p className="text-[12px] text-gray-400">
-                  {session.location} · {new Date(session.loginAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
-                </p>
-              </div>
-              {session.active ? (
-                <span className="bg-emerald-100 text-emerald-700 text-[12px] px-3 py-1 rounded-full font-medium flex-shrink-0">This device</span>
-              ) : (
-                <button className="bg-red-50 text-red-500 px-3 py-1.5 rounded-xl text-[12px] font-medium hover:bg-red-100 flex-shrink-0">Revoke</button>
-              )}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+          {sessions.length === 0 ? (
+            <EmptyState
+              icon={<IconLock size={24} color="#1e2330" />}
+              title="No active sessions"
+              description="You're not currently logged in on any devices."
+            />
+          ) : (
+            <div className="space-y-3">
+              {sessions.map((session) => (
+                <div key={session.id} className="bg-white rounded-2xl p-4 border border-gray-100 flex items-center gap-3">
+                  <div className="w-10 h-10 bg-gray-100 rounded-xl flex items-center justify-center">
+                    <DeviceIcon type={session.type} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px] font-medium text-[#1e2330] truncate">{session.device}</p>
+                    <p className="text-[11px] text-gray-400">
+                      {session.location} • {new Date(session.loginAt).toLocaleDateString()}
+                      {session.active && <span className="ml-2 text-emerald-500 font-medium">Active now</span>}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
           <button onClick={handleLogout} className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-700 py-3 rounded-2xl text-[14px] font-medium hover:bg-gray-200 transition-colors mt-2">
             <IconLogOut size={16} /> Logout this device
           </button>

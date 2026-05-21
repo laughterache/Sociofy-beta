@@ -1,6 +1,5 @@
 // ═══════════════════════════════════════════════════════════
 // Sociofy — Auth Context
-// Backend Flow §3: Authentication & Session Management
 // ═══════════════════════════════════════════════════════════
 
 import {
@@ -9,7 +8,7 @@ import {
 } from 'react';
 import { useNavigate } from 'react-router';
 import { authService } from '../api/auth.service';
-import { getAuthToken } from '../api/client';
+import { supabase } from '../supabase';
 import type { PlanTier, User } from '../api/types';
 
 // ─── Context Shape ─────────────────────────────────────────
@@ -37,41 +36,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthContextValue['user']>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load user on mount
+  // ─── Load user on mount via Supabase session ────────────
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      try {
-        // We removed the getAuthToken() check because Supabase automatically 
-        // handles its own session storage and URL fragment parsing on mount.
-        const u = await authService.getCurrentUser();
-        if (!cancelled) setUser(u);
-      } catch {
-        setUser(null);
-      } finally {
+
+    // onAuthStateChange is the canonical way to react to Supabase session changes
+    // (initial load, OAuth redirects, token refresh, signout)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        if (cancelled) return;
+        if (session?.user) {
+          try {
+            const u = await authService.getCurrentUser();
+            if (!cancelled) setUser(u);
+          } catch {
+            if (!cancelled) setUser(null);
+          }
+        } else {
+          if (!cancelled) setUser(null);
+        }
         if (!cancelled) setIsLoading(false);
       }
-    })();
-    return () => { cancelled = true; };
+    );
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
-  // Auto-refresh: check JWT expiry every 60 seconds
+  // ─── Auto-refresh: check JWT expiry every 60 seconds ───
+  // Supabase handles token refresh natively, but we keep this
+  // to proactively update the user state when the token rotates.
   useEffect(() => {
     if (!user) return;
+
     const interval = setInterval(async () => {
-      const token = getAuthToken();
-      if (!token) return;
+      // Skip refresh when tab is hidden to save battery on mobile
+      if (typeof document !== 'undefined' && document.hidden) return;
+
       try {
-        // Decode JWT payload (no verification — just checking expiry)
-        const payload = JSON.parse(atob(token.split('.')[1] || '{}'));
-        const expiresAt = (payload.exp || 0) * 1000;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+
+        const expiresAt = (session.expires_at || 0) * 1000;
         const oneDayFromNow = Date.now() + 24 * 60 * 60 * 1000;
+
         if (expiresAt < oneDayFromNow) {
           const result = await authService.refreshToken();
           if (result) setUser(result.user);
         }
-      } catch { /* mock tokens won't decode — that's fine */ }
+      } catch {
+        // Silently ignore refresh errors; Supabase will handle expiry
+      }
     }, 60_000);
+
     return () => clearInterval(interval);
   }, [user]);
 
@@ -83,11 +102,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const result = await authService.login({ email, password });
     if ('token' in result) {
-      // Direct login (Google users or mock)
       setUser(result.user);
       return { requiresOtp: false };
     }
-    // OTP challenge
     return { requiresOtp: true, phone_last4: result.phone_last4, userId: (result as any).user_id };
   }, []);
 

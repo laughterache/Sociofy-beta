@@ -10,10 +10,50 @@ import { google } from 'googleapis';
 import { supabase } from '../lib/supabase';
 import { encryptToken } from '../lib/encryption';
 import { requireAuth, AuthRequest } from '../middleware/auth';
+import crypto from 'crypto';
 
 const router = Router();
 
 const redirectUri = process.env.PLATFORM_REDIRECT_BASE || 'http://localhost:4000/api/platforms';
+// STATE_SECRET is validated at server startup (see index.ts validateEnv()).
+// Do NOT use a fallback here — if missing, the createSignedState / verifySignedState
+// calls below will fail safely at runtime.
+const STATE_SECRET = process.env.STATE_SECRET!;
+
+// ─── HMAC State Helpers ────────────────────────────────────
+
+function createSignedState(userId: string): string {
+  const payload = JSON.stringify({
+    userId,
+    nonce: crypto.randomBytes(16).toString('hex'),
+    ts: Date.now(),
+  });
+  const sig = crypto.createHmac('sha256', STATE_SECRET).update(payload).digest('hex');
+  return Buffer.from(JSON.stringify({ payload, sig })).toString('base64url');
+}
+
+function verifySignedState(state: string): { userId: string } {
+  let parsed: { payload: string; sig: string };
+  try {
+    parsed = JSON.parse(Buffer.from(state, 'base64url').toString('utf8'));
+  } catch {
+    throw new Error('Invalid state: could not parse');
+  }
+
+  const expectedSig = crypto.createHmac('sha256', STATE_SECRET).update(parsed.payload).digest('hex');
+  if (!crypto.timingSafeEqual(Buffer.from(expectedSig), Buffer.from(parsed.sig))) {
+    throw new Error('Invalid state: signature mismatch');
+  }
+
+  const data = JSON.parse(parsed.payload);
+
+  // Reject states older than 10 minutes (anti-replay)
+  if (Date.now() - data.ts > 10 * 60 * 1000) {
+    throw new Error('Invalid state: expired');
+  }
+
+  return { userId: data.userId };
+}
 
 // ─── Google (YouTube) Client ───────────────────────────────
 function getGoogleClient() {
@@ -45,7 +85,7 @@ router.get('/:platform/connect', requireAuth, (req: AuthRequest, res: Response) 
 
   if (platform === 'youtube') {
     const oauth2Client = getGoogleClient();
-    const state = Buffer.from(JSON.stringify({ userId: req.userId })).toString('base64');
+    const state = createSignedState(req.userId!);
     const authorizeUrl = oauth2Client.generateAuthUrl({
       access_type: 'offline',
       prompt: 'consent',
@@ -75,11 +115,10 @@ router.get('/:platform/callback', async (req: Request, res: Response) => {
   }
 
   try {
-    let userId = '';
-    if (state) {
-      const decodedState = JSON.parse(Buffer.from(state as string, 'base64').toString('utf8'));
-      userId = decodedState.userId;
-    }
+    if (!state) throw new Error('Missing state parameter');
+
+    // Verify HMAC signature and extract userId
+    const { userId } = verifySignedState(state as string);
     if (!userId) throw new Error('Missing userId in state');
 
     if (platform === 'youtube') {
@@ -91,10 +130,8 @@ router.get('/:platform/callback', async (req: Request, res: Response) => {
       const channelRes = await youtube.channels.list({ part: ['snippet'], mine: true });
 
       let platformUserId = 'unknown';
-
       if (channelRes.data.items && channelRes.data.items.length > 0) {
-        const channel = channelRes.data.items[0];
-        platformUserId = channel.id!;
+        platformUserId = channelRes.data.items[0].id!;
       }
 
       // Ensure public.users row exists

@@ -140,7 +140,19 @@ export interface AnalyticsDaily {
   engagement_count: number | null;
 }
 
-export interface BioPage {
+export type BioThemeId = 'minimal' | 'glass' | 'bold' | 'gradient' | 'neon';
+export type BioButtonStyle = 'pill' | 'rounded' | 'sharp' | 'outline';
+export type BioFontFamily = 'inter' | 'outfit' | 'space-grotesk';
+
+export interface BioTheme {
+  theme_id: BioThemeId;
+  button_style: BioButtonStyle;
+  font_family: BioFontFamily;
+  custom_bg: string | null;
+  custom_color: string | null;
+}
+
+export interface BioPage extends BioTheme {
   id: string;
   user_id: string;
   username: string;

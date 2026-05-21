@@ -1,15 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Proper mobile viewport — prevents auto-zoom on iOS input focus -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Prevent zooming when tapping inputs on iOS -->
+    <meta name="format-detection" content="telephone=no" />
+    <!-- PWA-like experience on mobile -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-  <!DOCTYPE html>
-  <html lang="en">
-    <head>
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Pixel Perfect Landing Page</title>
-    </head>
+    <title>Sociofy — Post Once, Grow Everywhere</title>
+    <meta name="description" content="Sociofy helps creators automate multi-platform posting, manage AutoDMs, and grow their audience — all from one dashboard." />
 
-    <body>
-      <div id="root"></div>
-      <script type="module" src="/src/main.tsx"></script>
-    </body>
-  </html>
-  
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/src/assets/sociofy-icon.svg" />
+    <link rel="apple-touch-icon" href="/src/assets/sociofy-icon.svg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Sociofy — Post Once, Grow Everywhere" />
+    <meta property="og:description" content="Multi-platform posting, AutoDM automation, and Link-in-Bio — all from one dashboard. Built for creators who want to grow without burning out." />
+    <meta property="og:url" content="https://sociofy.bio" />
+    <meta property="og:site_name" content="Sociofy" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Sociofy — Post Once, Grow Everywhere" />
+    <meta name="twitter:description" content="Multi-platform posting, AutoDM automation, and Link-in-Bio — all from one dashboard." />
+
+    <!-- Theme color for mobile browsers -->
+    <meta name="theme-color" content="#1e2330" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -14,6 +14,7 @@ import {
   IconZap,
   IconChevronLeft,
   IconChevronRight,
+  IconClock,
   PlatformIcon,
   IconClose,
 } from "../ui/Icons";
@@ -22,6 +23,7 @@ const navItems = [
   { path: "/dashboard", label: "Dashboard", Icon: IconDashboard },
   { path: "/dashboard/analytics", label: "Analytics", Icon: IconAnalytics },
   { path: "/dashboard/content", label: "Content", Icon: IconContent },
+  { path: "/dashboard/schedule", label: "Schedule", Icon: IconClock },
   { path: "/dashboard/autodm", label: "AutoDM Insights", Icon: IconAutoDM },
   { path: "/dashboard/bio", label: "Link in Bio", Icon: IconBio },
   { path: "/dashboard/settings", label: "Settings", Icon: IconSettings },

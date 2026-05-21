@@ -90,18 +90,41 @@ router.get('/status', requireAuth, async (req: AuthRequest, res) => {
   try {
     const { data: user, error } = await supabase
       .from('users')
-      .select('plan_tier, subscription_ends_at, stripe_customer_id')
+      .select('plan_tier, subscription_ends_at, stripe_customer_id, stripe_subscription_id')
       .eq('id', req.userId)
       .maybeSingle();
 
     if (error) throw error;
     
     if (!user) {
-      res.json({ plan: 'free', renewal_date: null });
+      res.json({
+        plan_tier: 'free',
+        provider: null,
+        subscription_id: null,
+        current_period_end: null,
+        cancel_at_period_end: false
+      });
       return;
     }
 
-    res.json({ plan: user.plan_tier, renewal_date: user.subscription_ends_at });
+    // Fetch live cancel_at_period_end from Stripe if subscription exists
+    let cancelAtPeriodEnd = false;
+    if (user.stripe_subscription_id) {
+      try {
+        const sub = await stripe.subscriptions.retrieve(user.stripe_subscription_id);
+        cancelAtPeriodEnd = sub.cancel_at_period_end;
+      } catch (stripeErr) {
+        console.warn('[billing/status] Could not fetch Stripe subscription:', stripeErr);
+      }
+    }
+
+    res.json({
+      plan_tier: user.plan_tier || 'free',
+      provider: user.stripe_customer_id ? 'stripe' : null,
+      subscription_id: user.stripe_subscription_id || null,
+      current_period_end: user.subscription_ends_at || null,
+      cancel_at_period_end: cancelAtPeriodEnd,
+    });
   } catch (err) {
     console.error('[billing/status]', err);
     res.status(500).json({ error: 'internal_server_error', message: 'Failed to get billing status' });

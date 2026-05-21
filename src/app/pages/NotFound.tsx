@@ -1,8 +1,8 @@
 import { Link, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import sociofyLogo from "../../assets/sociofy-full-logo.svg";
-import imgClouds from "../../assets/404-clouds.png";
-import imgCharacter from "../../assets/404-character.png";
+import imgClouds from "../../assets/404-clouds.jpg";
+import imgCharacter from "../../assets/404-character.jpg";
 
 export default function NotFound() {
   const navigate = useNavigate();

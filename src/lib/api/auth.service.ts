@@ -228,4 +228,25 @@ export const authService = {
       niche: user.user_metadata.niche || '',
     };
   },
+
+  // ── Get Active Sessions ─────────────────────────────────
+  async getSessions(): Promise<Array<{ id: string; device: string; type: string; location: string; loginAt: string; active: boolean }>> {
+    if (USE_MOCK) {
+      return [
+        { id: "s1", device: "MacBook Pro — Chrome", type: "desktop", location: "US", loginAt: new Date().toISOString(), active: true },
+      ];
+    }
+    // Fetch from Supabase auth sessions
+    const { data: { session }, error } = await supabase.auth.getSession();
+    if (error || !session) return [];
+    
+    return [{
+      id: session.user?.id || 'current',
+      device: navigator?.userAgent?.slice(0, 50) || 'Unknown',
+      type: 'desktop',
+      location: 'US',
+      loginAt: new Date(session.expires_at ? session.expires_at * 1000 : Date.now()).toISOString(),
+      active: true,
+    }];
+  },
 };

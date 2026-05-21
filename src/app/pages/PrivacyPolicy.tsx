@@ -17,7 +17,7 @@ export default function PrivacyPolicy() {
         <main className="flex-1 w-full max-w-3xl mx-auto px-6 py-20 md:py-32">
           {/* Header */}
           <div className="mb-16">
-            <h1 className="font-['SeriouslyNostalgic_Fn_It',sans-serif] italic font-bold text-5xl md:text-7xl mb-6 tracking-tight">Privacy Policy</h1>
+            <h1 className="font-caveat italic font-bold text-5xl md:text-7xl mb-6 tracking-tight">Privacy Policy</h1>
             <p className="text-lg font-['Figtree',sans-serif] text-gray-500">Last Updated: January 31, 2026</p>
           </div>
 
@@ -170,7 +170,7 @@ export default function PrivacyPolicy() {
               </ul>
               
               <div className="bg-gray-100 p-6 rounded-2xl mt-8">
-                <p className="font-bold text-center text-xl italic font-['SeriouslyNostalgic_Fn_It',sans-serif]">Final Note: Sociofy is built by creators, for creators.</p>
+                <p className="font-bold text-center text-xl italic font-caveat">Final Note: Sociofy is built by creators, for creators.</p>
                 <p className="text-center mt-2">Every data decision is made with trust, transparency, and creator control as the priority.</p>
               </div>
             </section>

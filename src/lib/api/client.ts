@@ -8,11 +8,13 @@ import { supabase } from '../supabase';
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
 // ─── Token Management ──────────────────────────────────────
+// The primary source of truth is always supabase.auth.getSession().
+// setAuthToken / getAuthToken are kept only for mock mode compatibility.
 
-let authToken: string | null = null;
+let _mockToken: string | null = null;
 
 export function setAuthToken(token: string | null) {
-  authToken = token;
+  _mockToken = token;
   if (token) {
     localStorage.setItem('sociofy_token', token);
   } else {
@@ -21,10 +23,8 @@ export function setAuthToken(token: string | null) {
 }
 
 export function getAuthToken(): string | null {
-  if (!authToken) {
-    authToken = localStorage.getItem('sociofy_token');
-  }
-  return authToken;
+  if (_mockToken) return _mockToken;
+  return localStorage.getItem('sociofy_token');
 }
 
 // ─── Rate Limit Tracking ──────────────────────────────────
@@ -83,14 +83,15 @@ export async function apiRequest<T>(
   const { method = 'GET', body, headers = {}, signal } = options;
   const requestId = generateRequestId();
 
-  // Prefer the live Supabase session token; fall back to stored mock token
-  let token = getAuthToken();
+  // Always prefer the live Supabase session token; fall back to mock token
+  let token: string | null = null;
   try {
     const { data: { session } } = await supabase.auth.getSession();
-    if (session?.access_token) {
-      token = session.access_token;
-    }
-  } catch { /* supabase not configured — use stored token */ }
+    token = session?.access_token ?? null;
+  } catch {
+    // Supabase not configured — use mock token
+    token = getAuthToken();
+  }
 
   const requestHeaders: Record<string, string> = {
     'Content-Type': 'application/json',

@@ -3,17 +3,20 @@ import { Outlet, useLocation, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
 import Sidebar from "../components/dashboard/Sidebar";
 import TopBar from "../components/dashboard/TopBar";
+import MobileBottomNav from "../components/dashboard/MobileBottomNav";
 import PageSkeleton from "../components/ui/PageSkeleton";
 
 const pageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/dashboard/analytics": "Analytics",
   "/dashboard/content": "Content Library",
+  "/dashboard/schedule": "Schedule",
   "/dashboard/autodm": "AutoDM Insights",
   "/dashboard/autodm/new": "New AutoDM",
   "/dashboard/bio": "Link in Bio",
   "/dashboard/settings": "Settings",
   "/dashboard/notifications": "Notifications",
+  "/dashboard/post": "Post Everywhere",
 };
 
 export default function DashboardLayout() {
@@ -30,6 +33,7 @@ export default function DashboardLayout() {
 
   return (
     <div className="flex h-screen bg-[#f5f5f2] font-['Figtree',sans-serif] overflow-hidden relative">
+      {/* Mobile sidebar overlay */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
@@ -42,6 +46,7 @@ export default function DashboardLayout() {
         )}
       </AnimatePresence>
 
+      {/* Desktop sidebar */}
       <Sidebar
         onPostClick={() => navigate("/dashboard/post")}
         onAutoDMClick={() => navigate("/dashboard/autodm/new")}
@@ -50,11 +55,15 @@ export default function DashboardLayout() {
         collapsed={collapsed}
         setCollapsed={setCollapsed}
       />
+
+      {/* Main content area */}
       <div
         className={`flex-1 flex flex-col overflow-hidden transition-all duration-300 ${collapsed ? "md:ml-[72px]" : "md:ml-[260px]"}`}
       >
         <TopBar title={title} onOpenMenu={() => setMobileMenuOpen(true)} />
-        <main className="flex-1 overflow-y-auto w-full">
+
+        {/* Add bottom padding on mobile to account for the bottom nav bar */}
+        <main className="flex-1 overflow-y-auto w-full pb-[72px] md:pb-0">
           <Suspense fallback={<PageSkeleton />}>
             <AnimatePresence mode="wait">
               <motion.div
@@ -71,7 +80,9 @@ export default function DashboardLayout() {
           </Suspense>
         </main>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <MobileBottomNav />
     </div>
   );
 }
-

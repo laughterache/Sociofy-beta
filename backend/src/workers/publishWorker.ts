@@ -177,7 +177,7 @@ export const publishWorker = new Worker<PublishJob>(
     console.log(`[publish-worker] Processing job for post ${postId}`);
 
     // Update post status to posting
-    await supabase.from('posts').update({ status: 'scheduled' }).eq('id', postId);
+    await supabase.from('posts').update({ status: 'posting' }).eq('id', postId);
 
     let allSucceeded = true;
     let anySucceeded = false;

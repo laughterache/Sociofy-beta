@@ -17,7 +17,7 @@ export default function TermsOfService() {
         <main className="flex-1 w-full max-w-3xl mx-auto px-6 py-20 md:py-32">
           {/* Header */}
           <div className="mb-16">
-            <h1 className="font-['SeriouslyNostalgic_Fn_It',sans-serif] italic font-bold text-5xl md:text-7xl mb-6 tracking-tight">Terms of Service</h1>
+            <h1 className="font-caveat italic font-bold text-5xl md:text-7xl mb-6 tracking-tight">Terms of Service</h1>
             <p className="text-lg font-['Figtree',sans-serif] text-gray-500">Last Updated: February 11, 2026</p>
           </div>
 

@@ -13,6 +13,10 @@ import {
   IconEye,
   IconPlus,
 } from "../../components/ui/Icons";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import { CardSkeleton } from "../../components/ui/DashboardSkeleton";
+import EmptyState from "../../components/ui/EmptyState";
 
 type Filter = "all" | "posted" | "processing" | "failed";
 
@@ -55,7 +59,7 @@ function PostDetailSheet({ post, onClose }: { post: UiPost; onClose: () => void 
         exit={{ x: "100%" }}
         transition={{ type: "spring", stiffness: 280, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
-        className="w-[480px] h-full bg-white shadow-2xl overflow-y-auto"
+        className="w-full sm:w-[480px] h-full bg-white shadow-2xl overflow-y-auto"
       >
         <div className="p-6 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-[16px] font-semibold text-[#1e2330]">Post Detail</h3>
@@ -143,14 +147,18 @@ export default function ContentLibrary() {
   const [selectedPost, setSelectedPost] = useState<UiPost | null>(null);
   const [posts, setPosts] = useState<UiPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    postsService.listPosts(1, 100).then(res => {
+  async function loadPosts() {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await postsService.listPosts(1, 100);
       const mapped = res.data.map(p => ({
         id: p.id,
         thumbnail: p.media_url,
         captionPreview: p.content_text || "No caption",
-        platforms: ['instagram', 'twitter'], // mock platforms since not in base model
+        platforms: ['instagram', 'twitter'],
         status: (p.status === 'completed' || p.status === 'partial') ? 'posted' :
                 (p.status === 'failed' ? 'failed' : 'processing'),
         date: p.created_at,
@@ -161,11 +169,15 @@ export default function ContentLibrary() {
         captions: { instagram: p.content_text || "", twitter: p.content_text || "" },
       })) as UiPost[];
       setPosts(mapped);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
       setLoading(false);
-    }).catch((err) => {
-      console.error(err);
-      setLoading(false);
-    });
+    }
+  }
+
+  useEffect(() => {
+    loadPosts();
   }, []);
 
   const filtered = filter === "all" ? posts : posts.filter((p) => p.status === filter);
@@ -173,23 +185,71 @@ export default function ContentLibrary() {
 
   return (
     <div className="p-6">
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6 overflow-x-auto pb-1">
         {(["all", "posted", "processing", "failed"] as Filter[]).map((f) => (
           <button key={f} onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-xl text-[13px] font-medium capitalize transition-all ${
+            className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[12px] sm:text-[13px] font-medium capitalize transition-all whitespace-nowrap ${
               filter === f ? "bg-[#1e2330] text-white" : "bg-white text-gray-500 border border-gray-100 hover:border-gray-200"
             }`}>
             {f}
           </button>
         ))}
         <button onClick={() => navigate("/dashboard/post")}
-          className="ml-auto flex items-center gap-1.5 bg-[#b8f53b] text-[#1e2330] px-4 py-2 rounded-xl text-[13px] font-semibold hover:bg-lime-300 transition-colors">
+          className="ml-auto flex items-center gap-1.5 bg-[#b8f53b] text-[#1e2330] px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[12px] sm:text-[13px] font-semibold hover:bg-lime-300 transition-colors whitespace-nowrap flex-shrink-0">
           <IconPlus size={14} />
-          New Post
+          <span className="hidden sm:inline">New Post</span>
         </button>
       </div>
 
-      <div className="bg-white rounded-[24px] shadow-[0px_8px_32px_-12px_rgba(0,0,0,0.04)] overflow-hidden">
+      {/* ── Mobile card list (hidden on md+) ─────────────────── */}
+      <div className="md:hidden space-y-3">
+        {loading && <CardSkeleton count={4} />}
+
+        {error && !loading && (
+          <ErrorState
+            title="Posts couldn't load"
+            description="We couldn't fetch your content library. Please try again."
+            onRetry={loadPosts}
+          />
+        )}
+
+        {!loading && !error && filtered.length === 0 ? (
+          <EmptyState
+            icon={<IconImage size={24} color="#1e2330" />}
+            title={filter !== "all" ? "No matches found" : "No media yet"}
+            description={filter !== "all"
+              ? "Try a different search term or filter to find what you're looking for."
+              : "Upload images and videos to keep your content organized and ready to publish."}
+            actionLabel={filter !== "all" ? "Clear Filters" : "Upload Media"}
+            onAction={filter !== "all" ? () => setFilter("all") : undefined}
+            actionHref={filter === "all" ? "/dashboard/post" : undefined}
+          />
+        ) : !loading && !error && filtered.map((post, i) => (
+          <motion.div key={post.id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            onClick={() => setSelectedPost(post)}
+            className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex gap-3 cursor-pointer active:scale-[0.98] transition-transform">
+            <div className="w-14 h-14 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex-shrink-0 overflow-hidden">
+              {post.thumbnail
+                ? <img src={post.thumbnail} alt="Thumbnail" className="w-full h-full object-cover" />
+                : <IconImage size={20} color="#9ca3af" />}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] text-gray-800 leading-snug line-clamp-2 mb-1.5">{post.captionPreview}</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full capitalize ${statusStyles[post.status]}`}>{post.status}</span>
+                <span className="text-[11px] text-gray-400">{new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                <div className="flex gap-1.5">{post.platforms.map(pid => <PlatformIcon key={pid} platform={pid} size={13} color="#9ca3af" />)}</div>
+              </div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* ── Desktop table (hidden on mobile) ─────────────────── */}
+      <div className="hidden md:block bg-white rounded-[24px] shadow-[0px_8px_32px_-12px_rgba(0,0,0,0.04)] overflow-hidden">
         <div className="grid grid-cols-[56px_1fr_140px_100px_100px_80px] gap-0 px-4 py-4 bg-white/50">
           {["", "Content", "Platforms", "Status", "Date", "Stats"].map((h) => (
             <span key={h} className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">{h}</span>
@@ -197,27 +257,30 @@ export default function ContentLibrary() {
         </div>
         <div className="divide-y divide-gray-50">
           {loading ? (
-             <div className="flex justify-center items-center py-20 px-4">
-               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#1e2330]"></div>
-             </div>
-          ) : filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-20 px-4">
-              <div className="w-16 h-16 bg-gray-50 rounded-2xl flex items-center justify-center mb-4 text-gray-400">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              </div>
-              <h3 className="text-lg font-bold text-[#1e2330] mb-2">No posts found</h3>
-              <p className="text-[14px] text-gray-500 mb-6 max-w-[280px] text-center">
-                We couldn't find any posts matching the "{filter}" condition.
-              </p>
-              {filter !== "all" && (
-                <button
-                  onClick={() => setFilter("all")}
-                  className="text-[13px] font-bold text-[#1e2330] bg-[#f9faf6] hover:bg-gray-100 px-5 py-2.5 rounded-xl transition-colors"
-                >
-                  Clear Filters
-                </button>
-              )}
+            <div className="px-4 py-6 space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-14 bg-gray-50 rounded-xl animate-pulse" />
+              ))}
             </div>
+          ) : error && !loading ? (
+            <div className="px-4 py-6">
+              <ErrorState
+                title="Posts couldn't load"
+                description="We couldn't fetch your content library. Please try again."
+                onRetry={loadPosts}
+              />
+            </div>
+          ) : filtered.length === 0 ? (
+            <EmptyState
+              icon={<IconImage size={24} color="#1e2330" />}
+              title={filter !== "all" ? "No matches found" : "No media yet"}
+              description={filter !== "all"
+                ? "Try a different search term or filter to find what you're looking for."
+                : "Upload images and videos to keep your content organized and ready to publish."}
+              actionLabel={filter !== "all" ? "Clear Filters" : "Upload Media"}
+              onAction={filter !== "all" ? () => setFilter("all") : undefined}
+              actionHref={filter === "all" ? "/dashboard/post" : undefined}
+            />
           ) : filtered.map((post, i) => (
             <motion.div key={post.id}
               initial={{ opacity: 0, y: 8 }}
@@ -226,31 +289,13 @@ export default function ContentLibrary() {
               onClick={() => setSelectedPost(post)}
               className="grid grid-cols-[56px_1fr_140px_100px_100px_80px] gap-0 px-4 py-3 hover:bg-gray-50 cursor-pointer transition-colors items-center">
               <div className="w-10 h-10 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center overflow-hidden">
-                {post.thumbnail ? (
-                  <img src={post.thumbnail} alt="Thumbnail" className="w-full h-full object-cover" />
-                ) : (
-                  <IconImage size={18} color="#9ca3af" />
-                )}
+                {post.thumbnail ? <img src={post.thumbnail} alt="Thumbnail" className="w-full h-full object-cover" /> : <IconImage size={18} color="#9ca3af" />}
               </div>
-              <div className="pr-4">
-                <p className="text-[13px] text-gray-800 leading-snug line-clamp-2">{post.captionPreview}</p>
-              </div>
-              <div className="flex gap-1.5 flex-wrap items-center">
-                {post.platforms.map((pid) => (
-                  <PlatformIcon key={pid} platform={pid} size={15} color="#6b7280" />
-                ))}
-              </div>
-              <div>
-                <span className={`text-[12px] font-medium px-2.5 py-1 rounded-full capitalize ${statusStyles[post.status]}`}>
-                  {post.status}
-                </span>
-              </div>
-              <div className="text-[12px] text-gray-500">
-                {new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-              </div>
-              <div className="text-[12px] text-gray-500">
-                {post.status === "posted" ? `${(post.reach / 1000).toFixed(1)}K` : "—"}
-              </div>
+              <div className="pr-4"><p className="text-[13px] text-gray-800 leading-snug line-clamp-2">{post.captionPreview}</p></div>
+              <div className="flex gap-1.5 flex-wrap items-center">{post.platforms.map((pid) => <PlatformIcon key={pid} platform={pid} size={15} color="#6b7280" />)}</div>
+              <div><span className={`text-[12px] font-medium px-2.5 py-1 rounded-full capitalize ${statusStyles[post.status]}`}>{post.status}</span></div>
+              <div className="text-[12px] text-gray-500">{new Date(post.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</div>
+              <div className="text-[12px] text-gray-500">{post.status === "posted" ? `${(post.reach / 1000).toFixed(1)}K` : "—"}</div>
             </motion.div>
           ))}
         </div>

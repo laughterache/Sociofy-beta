@@ -73,6 +73,11 @@ export const bioService = {
         links: [],
         branding_enabled: true,
         created_at: new Date().toISOString(),
+        theme_id: 'minimal',
+        button_style: 'rounded',
+        font_family: 'inter',
+        custom_bg: null,
+        custom_color: null,
       };
       saveMockBioPage(page);
       TAKEN_USERNAMES.push(data.username.toLowerCase());
@@ -88,10 +93,52 @@ export const bioService = {
   async getBioPage(): Promise<BioPage | null> {
     if (USE_MOCK) {
       await mockDelay(300);
-      return getMockBioPage();
+      const page = getMockBioPage();
+      if (page) {
+        page.theme_id = page.theme_id || 'minimal';
+        page.button_style = page.button_style || 'rounded';
+        page.font_family = page.font_family || 'inter';
+        page.custom_bg = page.custom_bg || null;
+        page.custom_color = page.custom_color || null;
+      }
+      return page;
     }
     try {
       return await api.get<BioPage>('/bio');
+    } catch { return null; }
+  },
+
+  // ── Get Bio Page by Username (public, unauthenticated) ──
+  async getBioPageByUsername(username: string): Promise<BioPage | null> {
+    if (USE_MOCK) {
+      await mockDelay(300);
+      const page = getMockBioPage();
+      if (page && page.username.toLowerCase() === username.toLowerCase()) {
+        return page;
+      }
+      // Return demo page for mock mode
+      if (username.toLowerCase() === 'demo') {
+        return {
+          id: "mock",
+          user_id: "mock",
+          username: 'demo',
+          links: [
+            { id: '1', title: 'My Latest Video', url: 'https://youtube.com', position: 0, active: true },
+            { id: '2', title: 'Follow on Instagram', url: 'https://instagram.com', position: 1, active: true }
+          ],
+          theme_id: 'minimal',
+          button_style: 'rounded',
+          font_family: 'inter',
+          branding_enabled: true,
+          custom_bg: null,
+          custom_color: null,
+          created_at: new Date().toISOString()
+        };
+      }
+      return null;
+    }
+    try {
+      return await api.get<BioPage>(`/bio/${encodeURIComponent(username.toLowerCase())}`);
     } catch { return null; }
   },
 
@@ -185,5 +232,24 @@ export const bioService = {
       return page.links;
     }
     return api.patch(`/bio/links/${linkId}`, { active });
+  },
+
+  // ── Update Theme ──────────────────────────────────────
+  async updateTheme(themeData: Partial<import('./types').BioTheme>): Promise<BioPage> {
+    if (USE_MOCK) {
+      await mockDelay(300);
+      const page = getMockBioPage();
+      if (!page) throw new Error('No bio page claimed yet.');
+      
+      if (themeData.theme_id) page.theme_id = themeData.theme_id;
+      if (themeData.button_style) page.button_style = themeData.button_style;
+      if (themeData.font_family) page.font_family = themeData.font_family;
+      if (themeData.custom_bg !== undefined) page.custom_bg = themeData.custom_bg;
+      if (themeData.custom_color !== undefined) page.custom_color = themeData.custom_color;
+      
+      saveMockBioPage(page);
+      return page;
+    }
+    return api.patch('/bio/theme', themeData);
   },
 };

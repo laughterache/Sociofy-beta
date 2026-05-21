@@ -16,6 +16,8 @@ build/
 .env.development.local
 .env.test.local
 .env.production.local
+.env.production
+backend/.env
 
 # Logs
 *.log
@@ -33,3 +35,11 @@ Thumbs.db
 
 # Misc
 *.local
+
+# Uploads (user-generated content)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# Legacy Figma exports (if they reappear)
+src/imports/
+

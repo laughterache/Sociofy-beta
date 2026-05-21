@@ -4,6 +4,9 @@ import { motion } from "motion/react";
 import { autodmService } from "../../../lib/api/autodm.service";
 import type { Automation, AutomationStatus } from "../../../lib/api/types";
 import { IconZap, IconClock, IconPlus, IconPause, IconPlay, IconStop, IconEdit } from "../../components/ui/Icons";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import { DashboardSkeleton } from "../../components/ui/DashboardSkeleton";
 import { usePageMeta } from "../../../lib/usePageMeta";
 
 function formatNum(n: number) {
@@ -17,10 +20,28 @@ export default function AutoDMInsights() {
 
   const [automations, setAutomations] = useState<Automation[]>([]);
   const [dmsSent, setDmsSent] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  async function loadData() {
+    try {
+      setLoading(true);
+      setError(null);
+      const [autoRes, dmRes] = await Promise.all([
+        autodmService.listAutomations(1, 100),
+        autodmService.getMonthlyDMCount(),
+      ]);
+      setAutomations(autoRes.data);
+      setDmsSent(dmRes.count);
+    } catch (err) {
+      setError(err instanceof Error ? err : new Error(String(err)));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    autodmService.listAutomations(1, 100).then(res => setAutomations(res.data)).catch(console.error);
-    autodmService.getMonthlyDMCount().then(res => setDmsSent(res.count)).catch(console.error);
+    loadData();
   }, []);
 
   const handleStatusChange = async (id: string, status: AutomationStatus) => {
@@ -28,7 +49,7 @@ export default function AutoDMInsights() {
       const updated = await autodmService.toggleAutomation(id, status);
       setAutomations(prev => prev.map(a => a.id === id ? updated : a));
     } catch (err) {
-      console.error(err);
+      setError(err instanceof Error ? err : new Error(`Failed to ${status} automation`));
     }
   };
 
@@ -37,7 +58,7 @@ export default function AutoDMInsights() {
       await autodmService.deleteAutomation(id);
       setAutomations(prev => prev.filter(a => a.id !== id));
     } catch (err) {
-      console.error(err);
+      setError(err instanceof Error ? err : new Error('Failed to delete automation'));
     }
   };
 
@@ -45,7 +66,7 @@ export default function AutoDMInsights() {
   const hoursSaved = Math.round((dmsSent * 2) / 60);
 
   return (
-    <div className="p-6 max-w-[960px] mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-[960px] mx-auto space-y-6">
       <div className="grid grid-cols-3 gap-4">
         {[
           { label: "Total AutoDMs Sent", value: formatNum(dmsSent), Icon: IconZap, dark: true },
@@ -126,8 +147,24 @@ export default function AutoDMInsights() {
               </div>
             </motion.div>
           ))}
-          {automations.length === 0 && (
-            <div className="py-12 text-center text-gray-400 text-[14px]">No automations yet. Create one to start growing on autopilot.</div>
+          {loading && <CardSkeleton count={3} />}
+
+          {error && !loading && (
+            <ErrorState
+              title="AutoDM data is unavailable"
+              description="We couldn't load your automations. Please try again."
+              onRetry={loadData}
+            />
+          )}
+
+          {!loading && !error && automations.length === 0 && (
+            <EmptyState
+              icon={<IconZap size={24} color="#1e2330" />}
+              title="No flows yet"
+              description="Set up keyword-triggered replies to engage followers automatically."
+              actionLabel="Build a Flow"
+              actionHref="/dashboard/autodm/new"
+            />
           )}
         </div>
       </div>

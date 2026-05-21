@@ -17,7 +17,7 @@ export default function AboutUs() {
         <main className="flex-1 w-full max-w-3xl mx-auto px-6 py-20 md:py-32">
           {/* Header */}
           <div className="mb-16">
-            <h1 className="font-['SeriouslyNostalgic_Fn_It',sans-serif] italic font-bold text-6xl md:text-8xl mb-6 tracking-tight">About Sociofy.</h1>
+            <h1 className="font-caveat italic font-bold text-6xl md:text-8xl mb-6 tracking-tight">About Sociofy.</h1>
             <p className="text-2xl font-['Figtree',sans-serif] text-gray-800">Hi 👋 I’m your friendly neighbourhood creator.</p>
           </div>
 
@@ -112,7 +112,7 @@ export default function AboutUs() {
             <p>It was built by someone who actually creates. Someone who knows what creators like. And more importantly, <strong>what creators hate.</strong></p>
             <p>This platform is built the way we wish tools had treated us.<br/>With respect.<br/>With transparency.<br/>With love.</p>
             
-            <p className="text-2xl font-['SeriouslyNostalgic_Fn_It',sans-serif] italic font-bold my-8">Made for creators ❤️ with love.</p>
+            <p className="text-2xl font-caveat italic font-bold my-8">Made for creators ❤️ with love.</p>
             
             <p>If you’re building something real, Sociofy is here to quietly support you in the background.</p>
             <p className="font-bold">That’s it.</p>

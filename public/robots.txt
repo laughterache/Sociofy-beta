@@ -1,0 +1,8 @@
+# Sociofy
+User-agent: *
+Allow: /
+Disallow: /dashboard/
+Disallow: /onboarding/
+Disallow: /api/
+
+Sitemap: https://sociofy.bio/sitemap.xml

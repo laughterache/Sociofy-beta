@@ -14,15 +14,15 @@ export default function TopBar({ title, onOpenMenu }: TopBarProps) {
   const unread = notifications.filter((n) => !n.read);
 
   return (
-    <div className="h-20 flex items-center justify-between px-8 bg-transparent flex-shrink-0">
-      <div className="flex items-center gap-4">
+    <div className="h-16 sm:h-20 flex items-center justify-between px-4 sm:px-8 bg-transparent flex-shrink-0">
+      <div className="flex items-center gap-3 sm:gap-4">
         <button
           onClick={onOpenMenu}
-          className="md:hidden w-10 h-10 flex items-center justify-center rounded-xl bg-white hover:bg-gray-50 transition-colors text-gray-700 shadow-sm"
+          className="md:hidden w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-xl bg-white hover:bg-gray-50 transition-colors text-gray-700 shadow-sm"
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
         </button>
-        <h1 className="text-[24px] font-[900] text-[#1e2330] font-['Figtree',sans-serif] tracking-tight">
+        <h1 className="text-[18px] sm:text-[24px] font-[900] text-[#1e2330] font-['Figtree',sans-serif] tracking-tight">
           {title}
         </h1>
       </div>
@@ -58,7 +58,7 @@ export default function TopBar({ title, onOpenMenu }: TopBarProps) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -8, scale: 0.96 }}
                   transition={{ duration: 0.15 }}
-                  className="absolute right-0 top-12 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-20"
+                  className="fixed sm:absolute right-2 sm:right-0 top-auto sm:top-12 left-2 sm:left-auto w-auto sm:w-80 mt-16 sm:mt-0 bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden z-[60]"
                 >
                   <div className="p-4 border-b border-gray-50 flex items-center justify-between">
                     <span className="text-[14px] font-semibold text-[#1e2330] font-['Figtree',sans-serif]">
