@@ -95,11 +95,13 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ─── Deploy to Production (main only) ─────────────────────
+  # Skipped until SSH_HOST secret is configured in GitHub repo settings.
+  # To enable: Settings → Secrets → Actions → add SSH_HOST, SSH_USER, SSH_KEY
   deploy:
     name: Deploy Production
     runs-on: ubuntu-latest
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     environment:
       name: production
       url: https://api.sociofy.bio
